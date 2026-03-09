@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Job Card Master - ID Edit Enabled</title>
+    <style>
+        @page { size: A4; margin: 5mm 8mm; }
+        body { font-family: Arial, sans-serif; font-size: 11px; margin: 0; padding: 0; background: #f0f2f5; }
+
+        /* Control Panel */
+        .editor-panel { 
+            background: #fff; padding: 15px; margin: 10px auto; 
+            max-width: 1150px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); 
+            border: 1px solid #ddd;
+        }
+        .section-title { font-weight: bold; color: #007bff; margin: 10px 0 5px 0; border-bottom: 1px solid #eee; padding-bottom: 3px; }
+        .input-group { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        .input-group div { display: flex; flex-direction: column; }
+        .input-group label { font-size: 10px; font-weight: bold; margin-bottom: 2px; color: #555; }
+        .input-group input, .input-group select { padding: 5px; border: 1px solid #ccc; border-radius: 4px; font-size: 11px; }
+        
+        .btn-update { background: #e67e22; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 15px; }
+
+        .table-editor-container { max-height: 250px; overflow-y: auto; border: 1px solid #ddd; margin-bottom: 15px; }
+        .table-editor { width: 100%; border-collapse: collapse; }
+        .table-editor th { position: sticky; top: 0; background: #444; color: white; padding: 6px; font-size: 10px; }
+        .table-editor td { border: 1px solid #ddd; padding: 2px; }
+        .table-editor input { width: 90%; border: none; text-align: center; font-size: 10px; }
+
+        /* Job Card Layout */
+        .page { 
+            background: #fff; width: 210mm; min-height: 297mm; padding: 8mm 10mm; 
+            margin: 10px auto; box-sizing: border-box; 
+            display: flex; flex-direction: column; color: #000;
+        }
+        
+        .header { text-align: left; margin-bottom: 5px; }
+        .company-name { font-size: 16px; font-weight: bold; margin: 0; }
+        .report-title { font-size: 13px; font-weight: bold; margin: 2px 0; }
+
+        /* Info Box */
+        .info-box { border: 1.5px solid #000; padding: 5px; margin-bottom: 8px; }
+        .info-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .info-table td { padding: 3px 0; font-size: 10.5px; vertical-align: top; white-space: nowrap; }
+        
+        .w-labels { width: 80px; font-weight: bold; } 
+        .w-labels-mid { width: 75px; font-weight: bold; }
+        .w-colon { width: 8px; text-align: center; }
+        .w-data-main { width: 200px; } 
+        .w-data-mid { width: 130px; }  
+
+        .attendance-table { width: 100%; border-collapse: collapse; text-align: center; }
+        .attendance-table th, .attendance-table td { border: 1px solid #000; padding: 2px 1px; font-size: 9px; }
+
+        .summary-container { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 8px; padding: 5px 0; }
+        .sum-row { display: flex; align-items: center; margin-bottom: 2px; font-size: 10.5px; }
+        .sum-label { width: 105px; }
+        .total-row { font-weight: bold; margin-top: 4px; border-top: 1px solid #000; padding-top: 2px; }
+
+        .footer-space { flex-grow: 1; min-height: 40px; }
+        .sig-container { display: flex; justify-content: space-between; padding: 0 10px; margin-top: 25px; }
+        .sig-box { width: 220px; text-align: center; border-top: 1.5px solid #000; padding-top: 5px; font-size: 11px; font-weight: bold; }
+        
+        .status-legend { font-size: 8.5px; text-align: center; margin-top: 5px; }
+        .bottom-bar { border-top: 1px solid #000; display: flex; justify-content: space-between; font-size: 9px; padding-top: 2px; margin-top: 5px; }
+
+        @media print {
+            .no-print { display: none; }
+            body { background: none; }
+            .page { margin: 0; box-shadow: none; border: none; width: 100%; height: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print editor-panel">
+    <h3 style="margin:0 0 10px 0; color: #007bff;">Job Card Master Control</h3>
+    
+    <div style="display: flex; gap: 20px;">
+        <div style="flex: 1;">
+            <div class="section-title">1. Date & Month</div>
+            <div class="input-group">
+                <div><label>Month</label><select id="select_month" onchange="generateRows()"><option value="0">January</option><option value="1" selected>February</option><option value="2">March</option><option value="3">April</option><option value="4">May</option><option value="5">June</option><option value="6">July</option><option value="7">August</option><option value="8">September</option><option value="9">October</option><option value="10">November</option><option value="11">December</option></select></div>
+                <div><label>Year</label><input type="number" id="select_year" value="2026" oninput="generateRows()"></div>
+            </div>
+        </div>
+        <div style="flex: 2; border-left: 2px solid #ddd; padding-left: 20px;">
+            <div class="section-title">2. Smart Shift Update</div>
+            <div class="input-group" style="grid-template-columns: repeat(4, 1fr);">
+                <div><label>From Date</label><input type="number" id="bulk_from" value="1"></div>
+                <div><label>To Date</label><input type="number" id="bulk_to" value="31"></div>
+                <div><label>Shift</label><select id="bulk_shift_name"><option value="Shift-A">Shift-A (06-14)</option><option value="Shift-B">Shift-B (14-22)</option><option value="Shift-C">Shift-C (22-06)</option><option value="General-Shift">General (08-17)</option></select></div>
+                <div><button class="btn-update" onclick="applySmartUpdate()">APPLY</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-title">3. Profile Information</div>
+    <div class="input-group">
+        <div><label>Employee ID</label><input type="text" id="edit_id" value="10018640" oninput="updateCard()"></div>
+        <div><label>Name</label><input type="text" id="edit_name" value="Md. Mahamudul Hasan" oninput="updateCard()"></div>
+        <div><label>Designation</label><input type="text" id="edit_desg" value="Executive" oninput="updateCard()"></div>
+        <div><label>Join Date</label><input type="text" id="edit_join" value="01-Jun-24" oninput="updateCard()"></div>
+        <div><label>Dept</label><input type="text" id="edit_dept" value="ICT" oninput="updateCard()"></div>
+        <div><label>Section</label><input type="text" id="edit_sect" value="MIS" oninput="updateCard()"></div>
+        <div><label>Sub Section</label><input type="text" id="edit_sub" value="HR & PAYROLL" oninput="updateCard()"></div>
+    </div>
+
+    <div class="input-group" style="grid-template-columns: repeat(6, 1fr);">
+        <div><label>Days Attend</label><input type="text" id="in_sum_attend" value="20" oninput="updateSummary()"></div>
+        <div><label>OT Hours</label><input type="text" id="in_sum_ot" value="0.00" oninput="updateSummary()"></div>
+        <div><label>Weekly Holiday</label><input type="text" id="in_sum_wh" value="4" oninput="updateSummary()"></div>
+        <div><label>Holiday</label><input type="text" id="in_sum_h" value="0" oninput="updateSummary()"></div>
+        <div><label>SL</label><input type="text" id="in_sum_sl" value="0" oninput="updateSummary()"></div>
+    </div>
+
+    <div class="table-editor-container">
+        <table class="table-editor">
+            <thead><tr><th>Date</th><th>Shift</th><th>S.In</th><th>S.Out</th><th>In</th><th>Out</th><th>Late</th><th>OT</th><th>Status</th></tr></thead>
+            <tbody id="editor_rows"></tbody>
+        </table>
+    </div>
+    <div style="text-align: right;"><button onclick="window.print()" style="padding:10px 40px; background:#28a745; color:white; border:none; border-radius:4px; font-weight:bold; cursor:pointer;">PRINT NOW</button></div>
+</div>
+
+<div class="page">
+    <div class="header">
+        <p class="company-name">Friends Knittings Limited</p>
+        <p class="report-title">Employee Time Card</p>
+        <p id="card_month_display" style="margin:0; font-size:11px; font-weight: bold;"></p>
+    </div>
+
+    <div class="info-box">
+        <table class="info-table">
+            <tr>
+                <td class="w-labels">Employee ID</td><td class="w-colon">:</td><td class="w-data-main" id="card_id">10018640</td>
+                <td colspan="6"></td>
+            </tr>
+            <tr>
+                <td class="w-labels">Employee Name</td><td class="w-colon">:</td><td colspan="7" id="card_name">Md. Mahamudul Hasan</td>
+            </tr>
+            <tr>
+                <td class="w-labels">Designation</td><td class="w-colon">:</td><td class="w-data-main" id="card_desg">Executive</td>
+                <td class="w-labels-mid">Division</td><td class="w-colon">:</td><td class="w-data-mid">Garment</td>
+                <td class="w-labels-mid">Joined Date</td><td class="w-colon">:</td><td id="card_join">01-Jun-24</td>
+            </tr>
+            <tr>
+                <td class="w-labels">Department</td><td class="w-colon">:</td><td class="w-data-main" id="card_dept">ICT</td>
+                <td class="w-labels-mid">Section</td><td class="w-colon">:</td><td class="w-data-mid" id="card_sect">MIS</td>
+                <td class="w-labels-mid">Sub Section</td><td class="w-colon">:</td><td id="card_sub">HR & PAYROLL</td>
+            </tr>
+        </table>
+    </div>
+
+    <table class="attendance-table">
+        <thead>
+            <tr><th width="11%">Date</th><th width="15%">Shift</th><th width="8%">Shift In Time</th><th width="8%">Shift Out Time</th><th width="8%">In Time</th><th width="8%">Out Time</th><th width="7%">Late</th><th width="7%">OT Hours</th><th width="13%">Day Status</th><th width="15%">Remarks</th></tr>
+        </thead>
+        <tbody id="card_rows"></tbody>
+    </table>
+
+    <div class="summary-container">
+        <div>
+            <div class="sum-row"><span class="sum-label">Days Attend</span><span>: </span><span id="sum_attend">20</span></div>
+            <div class="sum-row"><span class="sum-label">OT Hours</span><span>: </span><span id="sum_ot">0.00</span></div>
+            <div class="sum-row"><span class="sum-label">Absent</span><span>: </span><span>0</span></div>
+        </div>
+        <div>
+            <div class="sum-row"><span class="sum-label">No Pay/LWP</span><span>: </span><span>0</span></div>
+            <div class="sum-row"><span class="sum-label">Weekly Holiday</span><span>: </span><span id="sum_wh">4</span></div>
+            <div class="sum-row"><span class="sum-label">Holiday</span><span>: </span><span id="sum_h">0</span></div>
+        </div>
+        <div>
+            <div class="sum-row"><span class="sum-label">EL</span><span>: </span><span>0</span></div>
+            <div class="sum-row"><span class="sum-label">SL</span><span>: </span><span id="sum_sl">0</span></div>
+            <div class="sum-row total-row"><span class="sum-label">Total Leave</span><span>: </span><span id="sum_total_leave">0</span></div>
+        </div>
+    </div>
+
+    <div class="footer-space"></div>
+    <div class="sig-container">
+        <div class="sig-box">Signature of Employee</div>
+        <div class="sig-box" style="border-top: none;"><div style="border-top: 1.5px solid #000; display: inline-block; width: 220px; padding-top: 5px;">Authorized Signature</div></div>
+    </div>
+    <div class="status-legend">Status Legend : OT-Over Time, AL-Annual Leave, SL-Sick Leave, CL-Casual Leave</div>
+    <div class="bottom-bar"><span>DG/Payroll</span><span>Page 1 of 1</span></div>
+</div>
+
+<script>
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const shiftTimes = { "Shift-A": { in: "6:00", out: "14:00" }, "Shift-B": { in: "14:00", out: "22:00" }, "Shift-C": { in: "22:00", out: "6:00" }, "General-Shift": { in: "8:00", out: "17:00" } };
+
+    function generateRows() {
+        const month = parseInt(document.getElementById('select_month').value);
+        const year = parseInt(document.getElementById('select_year').value);
+        const days = new Date(year, month + 1, 0).getDate();
+        const editorRows = document.getElementById('editor_rows');
+        const cardRows = document.getElementById('card_rows');
+        editorRows.innerHTML = ''; cardRows.innerHTML = '';
+        document.getElementById('card_month_display').innerHTML = `${monthNames[month]} ${year}<br>Lunch Break 1 Hour`;
+        for (let i = 1; i <= days; i++) {
+            let d = i < 10 ? '0' + i : i;
+            let dateStr = `${d}-${monthNames[month].substring(0,3)}-${year.toString().substring(2)}`;
+            editorRows.innerHTML += `<tr><td>${dateStr}</td><td><input type="text" id="sh_${i}" value="General-Shift" oninput="sync(${i})"></td><td><input type="text" id="si_${i}" value="8:00" oninput="sync(${i})"></td><td><input type="text" id="so_${i}" value="17:00" oninput="sync(${i})"></td><td><input type="text" id="in_${i}" value="7:57" oninput="sync(${i})"></td><td><input type="text" id="out_${i}" value="18:42" oninput="sync(${i})"></td><td><input type="text" id="lt_${i}" value="0.00" oninput="sync(${i})"></td><td><input type="text" id="ot_${i}" value="0.00" oninput="sync(${i})"></td><td><input type="text" id="st_${i}" value="Present" oninput="sync(${i})"></td></tr>`;
+            cardRows.innerHTML += `<tr><td>${dateStr}</td><td id="c_sh_${i}">General-Shift</td><td id="c_si_${i}">8:00</td><td id="c_so_${i}">17:00</td><td id="c_in_${i}">7:57</td><td id="c_out_${i}">18:42</td><td id="c_lt_${i}">0.00</td><td id="c_ot_${i}">0.00</td><td id="c_st_${i}">Present</td><td></td></tr>`;
+        }
+    }
+
+    function applySmartUpdate() {
+        const from = parseInt(document.getElementById('bulk_from').value);
+        const to = parseInt(document.getElementById('bulk_to').value);
+        const shiftName = document.getElementById('bulk_shift_name').value;
+        const times = shiftTimes[shiftName];
+        for (let i = from; i <= to; i++) {
+            if(document.getElementById('sh_'+i)) {
+                document.getElementById('sh_'+i).value = shiftName;
+                document.getElementById('si_'+i).value = times.in;
+                document.getElementById('so_'+i).value = times.out;
+                sync(i);
+            }
+        }
+    }
+
+    function sync(i) {
+        ['sh', 'si', 'so', 'in', 'out', 'lt', 'ot', 'st'].forEach(f => { 
+            const editorEl = document.getElementById(`${f}_${i}`);
+            const cardEl = document.getElementById(`c_${f}_${i}`);
+            if(editorEl && cardEl) cardEl.innerText = editorEl.value; 
+        });
+    }
+
+    function updateSummary() {
+        document.getElementById('sum_attend').innerText = document.getElementById('in_sum_attend').value;
+        document.getElementById('sum_ot').innerText = document.getElementById('in_sum_ot').value;
+        document.getElementById('sum_wh').innerText = document.getElementById('in_sum_wh').value;
+        document.getElementById('sum_h').innerText = document.getElementById('in_sum_h').value;
+        document.getElementById('sum_sl').innerText = document.getElementById('in_sum_sl').value;
+        document.getElementById('sum_total_leave').innerText = document.getElementById('in_sum_sl').value;
+    }
+
+    function updateCard() {
+        const fields = ['id', 'name', 'desg', 'join', 'dept', 'sect', 'sub'];
+        fields.forEach(f => {
+            const editVal = document.getElementById(`edit_${f}`).value;
+            document.getElementById(`card_${f}`).innerText = editVal;
+        });
+    }
+
+    generateRows();
+</script>
+</body>
+</html>
